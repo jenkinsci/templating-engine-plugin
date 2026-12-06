@@ -1,6 +1,8 @@
+import org.gradle.api.publish.maven.tasks.PublishToMavenRepository
+
 plugins {
   id 'groovy'
-  id 'org.jenkins-ci.jpi' version '0.50.0-rc.3'
+  id 'org.jenkins-ci.jpi2' version '0.59.0'
   id 'jacoco'
   id "com.diffplug.spotless" version "6.20.0"
   id 'codenarc'
@@ -17,29 +19,104 @@ group = 'org.jenkins-ci.plugins'
 version = '2.5.5'
 description = 'Allows users to create tool-agnostic, templated pipelines to be shared by multiple teams'
 
+java {
+    toolchain {
+        languageVersion.set(JavaLanguageVersion.of(11))
+    }
+}
+
 jenkinsPlugin {
     jenkinsVersion.set('2.387.3')
+    testHarnessVersion.set('1837.vb_6efb_1790942')
     pluginId.set('templating-engine')
-    humanReadableName.set('Templating Engine')
+    displayName.set('Templating Engine')
     homePage.set(uri('https://github.com/jenkinsci/templating-engine-plugin'))
-    generateTests.set(true)
-    configureRepositories = false
-    configurePublishing = true
+    archiveExtension.set('hpi')
     developers {
         developer {
-            id 'steven-terrana'
-            name 'Steven Terrana'
-            email 'terrana_steven@bah.com'
+            id.set('steven-terrana')
+            name.set('Steven Terrana')
+            email.set('terrana_steven@bah.com')
         }
         developer {
-            id 'carlosokieffebah'
-            name 'Carlos Okieffe'
-            email 'okieffe_carlos@bah.com'
+            id.set('carlosokieffebah')
+            name.set('Carlos Okieffe')
+            email.set('okieffe_carlos@bah.com')
         }
     }
 }
 
+base {
+    archivesName.set('templating-engine')
+}
+
+publishing {
+    publications.named('mavenJpi', MavenPublication) {
+        artifactId = 'templating-engine'
+    }
+    repositories {
+        maven {
+            name = 'jenkinsPublish'
+            url = jenkinsPlugin.effectiveVersion.map { pluginVersion ->
+                def repository = pluginVersion.endsWith('-SNAPSHOT') ? 'snapshots' :
+                    (pluginVersion ==~ /.*-rc\d+\.\w+/ ? 'incrementals' : 'releases')
+                uri("https://repo.jenkins-ci.org/${repository}/")
+            }
+            credentials {}
+        }
+    }
+}
+
+gradle.taskGraph.whenReady { taskGraph ->
+    def repository = publishing.repositories.getByName('jenkinsPublish')
+    if (taskGraph.allTasks.any { it instanceof PublishToMavenRepository && it.repository == repository }) {
+        def publishUsername = providers.gradleProperty('jenkinsPublishUsername').orNull
+        def publishPassword = providers.gradleProperty('jenkinsPublishPassword').orNull
+        if (publishUsername == null || publishPassword == null) {
+            def legacyCredentials = new Properties()
+            def credentialsFile = new File(System.getProperty('user.home'), '.jenkins-ci.org')
+            if (credentialsFile.isFile()) {
+                credentialsFile.withInputStream { legacyCredentials.load(it) }
+            }
+            publishUsername = publishUsername != null ? publishUsername : legacyCredentials.getProperty('userName')
+            publishPassword = publishPassword != null ? publishPassword : legacyCredentials.getProperty('password')
+        }
+        if (publishUsername == null || publishPassword == null) {
+            throw new GradleException('Set jenkinsPublishUsername and jenkinsPublishPassword or provide userName and password in ~/.jenkins-ci.org.')
+        }
+        repository.credentials {
+            username = publishUsername
+            password = publishPassword
+        }
+    }
+}
+
+tasks.named('jpi') {
+    archiveFileName.set('templating-engine.hpi')
+}
+
+def generateTestHpl = tasks.register('generateTestHpl', Copy) {
+    from(tasks.named('generateJenkinsServerHpl').flatMap { it.hpl })
+    rename { 'the.hpl' }
+    into(layout.buildDirectory.dir('generated-resources/test'))
+}
+
+sourceSets.test.resources.srcDir(generateTestHpl)
+
+configurations.testRuntimeClasspath {
+    // The legacy pull-parser SAX provider lacks the XML security features used by Jelly checks.
+    exclude group: 'pull-parser', module: 'pull-parser'
+}
+
+tasks.named('test', Test) {
+    systemProperty 'basedir', layout.projectDirectory.asFile.absolutePath
+    systemProperty 'pluginOutputDirectory', sourceSets.main.output.resourcesDir.absolutePath
+}
+
 dependencies {
+    // Jenkins 2.387 uses the javax servlet namespace.
+    compileOnly 'javax.servlet:javax.servlet-api:4.0.1'
+
     // plugin dependencies
     implementation platform('io.jenkins.tools.bom:bom-2.387.x:2278.v47b_4508e256a')
     implementation 'org.jenkins-ci.plugins.workflow:workflow-multibranch'
@@ -53,6 +130,7 @@ dependencies {
     implementation 'org.jenkins-ci.modules:sshd'
 
     // unit test dependencies
+    testImplementation platform('org.junit:junit-bom:5.10.3')
     testImplementation 'junit:junit:4.12'
     testImplementation 'org.spockframework:spock-core:1.3-groovy-2.4'
     testImplementation 'net.bytebuddy:byte-buddy:1.10.7' // used by Spock
@@ -61,8 +139,6 @@ dependencies {
         exclude(module: 'httpclient')
         exclude(module: 'annotation-indexer')
     }
-
-    testImplementation(group: "org.jenkins-ci.main", name: "jenkins-test-harness", version: "1837.vb_6efb_1790942")
 
     // test plugins
     testImplementation(group: "org.jenkins-ci.plugins.workflow", name: "workflow-support", classifier: "tests")
@@ -132,10 +208,10 @@ sourceSets {
  * this is necessary so that the groovydocs show up as the javadocs
  * on the jenkins plugin site
  */
-task javadocJar(type: Jar) {
-    description "An archive of the JavaDocs for Maven Central"
-    archiveClassifier.set("javadoc")
-    from groovydoc
+tasks.named('javadoc', Javadoc) {
+    enabled = false
+    dependsOn groovydoc
+    destinationDir = groovydoc.destinationDir
 }
 
 tasks.register('printJTEVersion'){

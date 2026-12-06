@@ -8,7 +8,10 @@ Permissions are managed [here](https://github.com/jenkins-infra/repository-permi
 
 ### Credentials
 
-The [gradle plugin JTE uses](https://github.com/jenkinsci/gradle-jpi-plugin) to publish releases expects a file `.jenkins-ci.org` to be present in the user's home directory with the credentials to authenticate to the [Jenkins Artifactory](https://repo.jenkins-ci.org/) instance.
+The [gradle plugin JTE uses](https://github.com/jenkinsci/gradle-jpi-plugin) to publish releases uses Gradle credentials to authenticate to the [Jenkins Artifactory](https://repo.jenkins-ci.org/) instance.
+Set `jenkinsPublishUsername` and `jenkinsPublishPassword` in `~/.gradle/gradle.properties`, or set the `ORG_GRADLE_PROJECT_jenkinsPublishUsername` and `ORG_GRADLE_PROJECT_jenkinsPublishPassword` environment variables.
+For compatibility with existing release setups, any missing credential falls back to `~/.jenkins-ci.org`, using its existing `userName` and `password` properties.
+The legacy file is read only when publishing to Jenkins.
 
 ## Cutting A Release
 
