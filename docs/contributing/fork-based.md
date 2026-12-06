@@ -20,6 +20,8 @@ git remote add upstream https://github.com/jenkinsci/templating-engine-plugin.gi
 
 ## Contribution Workflow
 
+Building requires JDK 17 to run Gradle and JDK 11 to compile and test the plugin for Jenkins 2.387.3.
+
 After creating your fork and adding the upstream remote, use the following workflow to submit changes to JTE:
 
 ![An overview visualization of the Contribution Workflow described below](./contribution-workflow.png){ class=center width=75%}
