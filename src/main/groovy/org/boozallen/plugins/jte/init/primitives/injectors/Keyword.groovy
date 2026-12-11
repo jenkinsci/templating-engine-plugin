@@ -16,6 +16,7 @@
 package org.boozallen.plugins.jte.init.primitives.injectors
 
 import org.boozallen.plugins.jte.init.primitives.TemplatePrimitive
+import org.boozallen.plugins.jte.util.XstreamSafeObjectField
 import org.jenkinsci.plugins.workflow.cps.CpsScript
 
 /**
@@ -25,6 +26,12 @@ class Keyword extends TemplatePrimitive{
 
     private static final long serialVersionUID = 1L
     String name
+    /*
+        A keyword can hold any value from the pipeline configuration (a String, Boolean,
+        Number, List or Map), so it stays typed as Object. It is set by the KeywordInjector
+        and is never bound from user-submitted XML or used to handle HTTP requests.
+    */
+    @XstreamSafeObjectField
     Object value
 
     @Override String getName(){ return name }
