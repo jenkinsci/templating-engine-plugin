@@ -28,7 +28,12 @@ class ApplicationEnvironment extends TemplatePrimitive implements Serializable{
     String name
     String short_name
     String long_name
-    def config
+    /*
+        Typed as Map rather than def: Jenkins 2.572 and newer refuse to load an
+        Object-typed field from build.xml, which hides the whole run.
+        https://www.jenkins.io/doc/developer/persistence/xstream-object-fields/
+    */
+    Map config
     ApplicationEnvironment previous
     ApplicationEnvironment next
 
