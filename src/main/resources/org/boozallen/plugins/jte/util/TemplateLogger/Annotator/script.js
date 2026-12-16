@@ -29,9 +29,20 @@ function process(){
         }
         element.setAttribute("jte-processed", true)
         element.textContent = element.textContent.replace(/(\r\n|\n|\r)/gm,"")
-        element.innerHTML += " <span class='jte-collapsible' isHidden='false' onclick='jteCollapse(this)'>(hide)</span><br>"
+        // build the toggle with DOM calls and bind the click with addEventListener:
+        // inline event handlers are blocked by the Content Security Policy
+        var link = document.createElement("span")
+        link.className = "jte-collapsible"
+        link.setAttribute("isHidden", "false")
+        link.textContent = "(hide)"
+        link.addEventListener("click", function(){
+            jteCollapse(link)
+        })
+        element.appendChild(document.createTextNode(" "))
+        element.appendChild(link)
+        element.appendChild(document.createElement("br"))
         if(element.hasAttribute("initially-hidden")){
-            jteHide(element.querySelector("span"))
+            jteHide(link)
         }
     });
 }
