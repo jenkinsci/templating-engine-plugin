@@ -1,6 +1,6 @@
 # Governance Tiers
 
-[Governance Tiers](/concepts/pipeline-governance/governance-tier.md) allow users to configure hierarchies of [Pipeline Configurations](/concepts/pipeline-configuration/index.md) and [Library Sources](/concepts/library-development/library-source.md).
+[Governance Tiers](../../concepts/pipeline-governance/governance-tier.md) allow users to configure hierarchies of [Pipeline Configurations](../../concepts/pipeline-configuration/index.md) and [Library Sources](../../concepts/library-development/library-source.md).
 
 ## Adding Governance Tiers to the Jenkins User Interface
 
